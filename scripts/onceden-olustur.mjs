@@ -19,7 +19,7 @@ sablon = sablon.replace(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)
   `<style>${fs.readFileSync(path.join(dist, href), "utf8")}</style>`);
 const kac = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-const SAYFALAR = ["ana", "urunler", "hammadde", "hakkimizda", "iletisim"];
+const SAYFALAR = ["ana", "urunler", "uretim", "hakkimizda", "iletisim"];
 const harita = [];
 
 function yaz(sayfa, dil, dosya, { indeks = true } = {}) {

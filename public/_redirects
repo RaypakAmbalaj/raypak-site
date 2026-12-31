@@ -1,0 +1,5 @@
+# Hammaddeler sayfası kaldırıldı (Aralık 2026): eski adresler kalıcı olarak Üretim sayfasına yönlenir
+/hammaddeler /uretim/ 301
+/hammaddeler/ /uretim/ 301
+/en/raw-materials /en/manufacturing/ 301
+/en/raw-materials/ /en/manufacturing/ 301

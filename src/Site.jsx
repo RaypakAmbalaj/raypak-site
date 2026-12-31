@@ -1,70 +1,18 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import VariableProximity from "./rb/VariableProximity";
 import AkanYazi from "./rb/AkanYazi";
 import FlowingMenu from "./rb/FlowingMenu";
 import Magnet from "./rb/Magnet";
 import logoAcik from "../public/assets/logo/raypak-logo.svg?raw";
 import logoKoyu from "../public/assets/logo/raypak-logo-koyu.svg?raw";
-import { T, YOL, FIRMA, HACIM } from "./icerik.js";
-
-// Ağır WebGL bileşenleri ayrı dosyalara bölünür ve sayfa göründükten sonra yüklenir
-const Ballpit = lazy(() => import("./rb/Ballpit"));
-const CircularGallery = lazy(() => import("./rb/CircularGallery"));
+import { T, YOL, FIRMA, HACIM, GORSEL } from "./icerik.js";
 
 const IMG = (n, w = 1200) => `/assets/img/${n}-${w}.webp`;
-
-/* sayfa yüklenip tarayıcı boşa çıkınca true olur: animasyonlar ilk görüntüyü geciktirmez */
-function useBosta(gecikme = 600) {
-  const [hazir, setHazir] = useState(false);
-  useEffect(() => {
-    let iptal = false, t;
-    const basla = () => {
-      const ric = window.requestIdleCallback || ((f) => setTimeout(f, 200));
-      t = setTimeout(() => ric(() => !iptal && setHazir(true)), gecikme);
-    };
-    if (document.readyState === "complete") basla(); else addEventListener("load", basla, { once: true });
-    return () => { iptal = true; clearTimeout(t); removeEventListener("load", basla); };
-  }, [gecikme]);
-  return hazir;
-}
-
-/* öğe ekrana yaklaşınca true olur */
-function useYakin(ref, pay = "400px") {
-  const [yakin, setYakin] = useState(false);
-  useEffect(() => {
-    if (!ref.current || yakin) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setYakin(true), { rootMargin: pay });
-    io.observe(ref.current);
-    return () => io.disconnect();
-  }, [ref, pay, yakin]);
-  return yakin;
-}
-
-function useMobil() {
-  const [m, setM] = useState(false);
-  useEffect(() => {
-    const q = matchMedia("(max-width: 900px)");
-    const f = () => setM(q.matches);
-    f(); q.addEventListener("change", f);
-    return () => q.removeEventListener("change", f);
-  }, []);
-  return m;
-}
 
 /* logo, sayfaya gömülü SVG: ayrı dosya yüklemesine bağlı değil, her tarayıcıda görünür */
 const Logo = ({ koyu, etiket }) => (
   <span className="logo-svg" role="img" aria-label={etiket} dangerouslySetInnerHTML={{ __html: koyu ? logoKoyu : logoAcik }} />
 );
-
-/* ---------- geri dönüşüm kodu ---------- */
-const Kod = ({ n, ab, etiket }) =>
-  n ? (
-    <svg className="kod" viewBox="0 0 64 70" role="img" aria-label={`${etiket} ${n} ${ab}`}>
-      <path d="M32 6 L58 52 L6 52 Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-      <text x="32" y="44" textAnchor="middle" fontSize="18" fontWeight="800" fill="currentColor">{n}</text>
-      <text x="32" y="67" textAnchor="middle" fontSize="10" fontWeight="700" fill="currentColor">{ab}</text>
-    </svg>
-  ) : <span className="kod bos" aria-hidden="true" />;
 
 /* ---------- kova çizimi: hacmin küp köküyle ölçeklenir, böylece boylar gerçek orandadır ---------- */
 function Kova({ v, vurgu }) {
@@ -91,7 +39,7 @@ function Ust({ sayfa, dil }) {
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);
   }, [acik]);
-  const linkler = [["urunler", t.menu.urunler], ["hammadde", t.menu.hammadde], ["hakkimizda", t.menu.hakkimizda], ["iletisim", t.menu.iletisim]];
+  const linkler = [["urunler", t.menu.urunler], ["uretim", t.menu.uretim], ["hakkimizda", t.menu.hakkimizda], ["iletisim", t.menu.iletisim]];
   const dilYolu = YOL[obur][sayfa] || YOL[obur].ana;
   return (
     <>
@@ -106,7 +54,7 @@ function Ust({ sayfa, dil }) {
         </nav>
         <div className="dil">
           <span aria-current="true">{dil.toUpperCase()}</span>
-          <a href={dilYolu} hrefLang={obur} lang={obur} aria-label={T[obur].dilAdi}>{obur.toUpperCase()}</a>
+          <a href={dilYolu} hrefLang={obur} lang={obur} title={T[obur].dilAdi}>{obur.toUpperCase()}<span className="gizli"> {T[obur].dilAdi}</span></a>
         </div>
         <a className="btn kucuk ust-teklif" href={y.iletisim}>{t.menu.teklif}</a>
         <button className="menudugme" aria-expanded={acik} aria-controls="anamenu" onClick={() => setAcik(!acik)}>
@@ -131,7 +79,7 @@ function Alt({ dil }) {
           <h2>{t.alt.sayfalar}</h2>
           <ul>
             <li><a href={y.urunler}>{t.menu.urunler}</a></li>
-            <li><a href={y.hammadde}>{t.menu.hammadde}</a></li>
+            <li><a href={y.uretim}>{t.menu.uretim}</a></li>
             <li><a href={y.hakkimizda}>{t.menu.hakkimizda}</a></li>
             <li><a href={y.iletisim}>{t.menu.iletisim}</a></li>
           </ul>
@@ -174,43 +122,18 @@ function SayfaBas({ baslik, giris }) {
   );
 }
 
-/* tarayıcı WebGL destekliyor mu (3B galeri ve granül havuzu için) */
-function webglVar() {
-  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); }
-  catch { return false; }
-}
-
-function Galeri({ dil }) {
-  const ref = useRef(null);
-  const serit = useRef(null);
-  const yakin = useYakin(ref);
-  const [gl, setGl] = useState(false);
-  useEffect(() => { setGl(webglVar() && !matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
-  const liste = T[dil].hammaddeSayfa.liste;
-  const items = liste.map((m) => ({ image: IMG(m[4]), text: m[2].replace(/ \(.*\)/, "") }));
-  const kaydir = (yon) => serit.current?.scrollBy({ left: yon * serit.current.clientWidth * 0.8, behavior: "smooth" });
-  const uc = gl && yakin;
+/* fotoğraf: tarayıcı ekran boyutuna uygun çözünürlüğü seçer; gerçek değilse altında "Temsili görsel" notu */
+function Foto({ g, dil, alt = "", className = "foto", eager, boyut = "(max-width: 1000px) 100vw, 50vw" }) {
+  const gor = GORSEL[g];
+  const gen = gor.genislik || [800, 1600];
   return (
-    <div className={uc ? "galeri" : "galeri duz"} ref={ref}>
-      {uc ? (
-        <Suspense fallback={null}><CircularGallery items={items} font="800 30px Archivo" bend={2.4} textColor="#FAF6EC" borderRadius={0.03}
-          scrollSpeed={2} scrollEase={0.05} itemAspect={0.8} openOnClick={false} /></Suspense>
-      ) : (
-        /* 3B galeri yüklenene kadar ya da tarayıcı desteklemiyorsa: elle kaydırılan düz şerit */
-        <>
-          <ul className="serit" ref={serit} tabIndex={0} aria-label={T[dil].menu.hammadde}
-            onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); kaydir(1); } if (e.key === "ArrowLeft") { e.preventDefault(); kaydir(-1); } }}>
-            {liste.map((m) => (
-              <li key={m[2]}><img src={IMG(m[4], 800)} alt="" loading="lazy" width="800" height="600" /><span>{m[2]}</span></li>
-            ))}
-          </ul>
-          <div className="serit-ok">
-            <button type="button" onClick={() => kaydir(-1)} aria-label={dil === "tr" ? "Önceki" : "Previous"}>‹</button>
-            <button type="button" onClick={() => kaydir(1)} aria-label={dil === "tr" ? "Sonraki" : "Next"}>›</button>
-          </div>
-        </>
-      )}
-    </div>
+    <figure className={className}>
+      <img src={IMG(gor.ad, gen[gen.length - 1] >= 1200 ? (gen.includes(1200) ? 1200 : gen[gen.length - 1]) : gen[0])}
+        srcSet={gen.map((w) => `${IMG(gor.ad, w)} ${w}w`).join(", ")} sizes={boyut}
+        alt={alt} loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} decoding="async"
+        width={gor.en || 1200} height={gor.boy || 900} />
+      {!gor.gercek && <figcaption>{T[dil].temsili}</figcaption>}
+    </figure>
   );
 }
 
@@ -223,22 +146,30 @@ function Sektorler({ dil }) {
   );
 }
 
-function Uretim({ dil }) {
-  const t = T[dil].uretim;
-  const renk = [["granul-pp-kopolimer", "kart-krem"], ["enjeksiyon-makineleri", "kart-kum"], ["uretim-hatti", "kart-visne"], ["uretim-salonu", "kart-komur"]];
+function Surec({ dil }) {
+  const t = T[dil].surec;
+  const renk = ["kart-krem", "kart-kum", "kart-visne", "kart-komur"];
   return (
     <section className="uretim">
       <div className="bas"><h2>{t.baslik}</h2><p>{t.metin}</p></div>
       {/* Kartlar tarayıcının kendi "sticky" özelliğiyle üst üste biner: JavaScript hesabı yok, her zoom ve ekranda aynı çalışır */}
       <ol className="yigin">
-        {t.adim.map(([b, m], i) => (
-          <li key={b} className={`adim ${renk[i][1]}`} style={{ "--i": i }}>
+        {t.adim.map(([b, m, g], i) => (
+          <li key={b} className={`adim ${renk[i]}`} style={{ "--i": i }}>
             <div className="adim-yazi"><span className="no" aria-hidden="true">{i + 1}</span><div><h3>{b}</h3><p>{m}</p></div></div>
-            <div className="adim-foto"><img src={IMG(renk[i][0], 800)} alt="" loading="lazy" width="800" height="600" /></div>
+            <Foto g={g} dil={dil} className="adim-foto" boyut="(max-width: 640px) 100vw, 45vw" />
           </li>
         ))}
       </ol>
     </section>
+  );
+}
+
+function Kimlik({ dil }) {
+  return (
+    <dl className="kimlik">
+      {T[dil].kimlik.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}
+    </dl>
   );
 }
 
@@ -247,24 +178,15 @@ function Uretim({ dil }) {
 function Ana({ dil }) {
   const t = T[dil], y = YOL[dil];
   const girisRef = useRef(null);
-  const bosta = useBosta();
-  const mobil = useMobil();
-  const [gl, setGl] = useState(false);
-  useEffect(() => { setGl(webglVar()); }, []);
-  const bosluk = "  ";
+  const bosluk = "\u2003\u2003";
   return (
     <>
       <section className="giris" ref={girisRef}>
-        <div className="havuz" aria-hidden="true">
-          {bosta && gl && <Suspense fallback={null}><Ballpit key={mobil ? "m" : "d"} count={mobil ? 70 : 140} colors={["#FAF6EC", "#E7D5A8", "#A8153A", "#E23A5E", "#FFFFFF"]}
-            material="gloss" minSize={mobil ? 0.55 : 0.45} maxSize={mobil ? 1.1 : 1.05} gravity={0.6} friction={0.9975}
-            wallBounce={0.9} followCursor cursorSize={1.6} lightIntensity={1.1} exposure={1.05} shadows={0.5} /></Suspense>}
-        </div>
         <div className="giris-yazi">
           <p className="ust-not">{t.giris.ust}</p>
           <h1 aria-label={t.giris.baslik}>
             <VariableProximity label={t.giris.baslik}
-              fromFontVariationSettings="'wght' 640, 'wdth' 100" toFontVariationSettings="'wght' 900, 'wdth' 125"
+              fromFontVariationSettings="'wght' 700, 'wdth' 100" toFontVariationSettings="'wght' 900, 'wdth' 125"
               containerRef={girisRef} radius={160} falloff="gaussian" smoothing={0.25} />
           </h1>
           <p className="giris-p">{t.giris.metin}</p>
@@ -273,6 +195,8 @@ function Ana({ dil }) {
             <a className="btn hayalet" href={y.urunler}>{t.giris.b2}</a>
           </div>
         </div>
+        <Foto g="giris" dil={dil} alt={dil === "tr" ? "Raypak polipropilen plastik kovalar" : "Raypak polypropylene plastic pails"} className="giris-foto" eager />
+        <Kimlik dil={dil} />
       </section>
 
       <section className="akis">
@@ -283,18 +207,25 @@ function Ana({ dil }) {
         </div>
       </section>
 
-      <section className="hammadde">
-        <div className="bas"><h2>{t.ham.baslik}</h2><div><p>{t.ham.metin}</p><a className="bag" href={y.hammadde}>{t.ham.bag}</a></div></div>
-        <Galeri dil={dil} />
-        <p className="ipucu">{t.ham.ipucu}</p>
+      <section className="tesis">
+        <Foto g="tesis" dil={dil} className="tesis-foto" />
+        <div className="tesis-yazi">
+          <h2>{t.tesis.baslik}</h2>
+          <p>{t.tesis.metin}</p>
+          <dl className="maddeler">
+            {t.tesis.maddeler.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}
+          </dl>
+          <a className="bag" href={y.uretim}>{t.tesis.bag}</a>
+        </div>
       </section>
+
+      <Surec dil={dil} />
 
       <section className="sektor">
         <div className="bas"><h2>{t.sektor.baslik}</h2></div>
         <Sektorler dil={dil} />
       </section>
 
-      <Uretim dil={dil} />
       <Cagri dil={dil} />
     </>
   );
@@ -328,32 +259,35 @@ function Urunler({ dil }) {
   );
 }
 
-function Hammaddeler({ dil }) {
-  const h = T[dil].hammaddeSayfa;
+function UretimSayfa({ dil }) {
+  const u = T[dil].uretimSayfa;
   return (
     <>
-      <SayfaBas baslik={h.baslik} giris={h.giris} />
-      <section className="hammadde ust-bosluk-az">
-        <Galeri dil={dil} />
-        <p className="ipucu">{T[dil].ham.ipucu}</p>
+      <SayfaBas baslik={u.baslik} giris={u.giris} />
+      <section className="bolum ikili">
+        <div>
+          <h2>{u.tesisBaslik}</h2>
+          {u.tesis.map((p) => <p key={p}>{p}</p>)}
+        </div>
+        <Foto g="tesis" dil={dil} />
       </section>
-      <section className="bolum">
-        <div className="malzemeler">
-          {h.liste.map(([n, ab, ad, m, img]) => (
-            <article className="malzeme" key={ad}>
-              <img src={IMG(img, 800)} alt={ad} loading="lazy" width="800" height="600" />
-              <div>
-                <Kod n={n} ab={ab} etiket={h.kod} />
-                <h2>{ad}</h2>
-                <p>{m}</p>
-              </div>
-            </article>
-          ))}
+      <Surec dil={dil} />
+      <section className="bolum koyu-bant">
+        <div className="bas"><h2>{u.kaliteBaslik}</h2><p>{u.kaliteMetin}</p></div>
+        <div className="ilkeler dortlu">
+          {u.kalite.map(([b, m]) => <div key={b}><h3>{b}</h3><p>{m}</p></div>)}
         </div>
       </section>
-      <section className="bant-visne">
-        <h2>{h.kaynakBaslik}</h2>
-        <p>{h.kaynakMetin}</p>
+      <section className="bolum ikili">
+        <Foto g="sevkiyat" dil={dil} />
+        <div>
+          <h2>{u.sevkBaslik}</h2>
+          <dl className="maddeler acik">
+            {u.sevk.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}
+          </dl>
+          <h2 className="ara">{u.hamBaslik}</h2>
+          <p>{u.ham}</p>
+        </div>
       </section>
       <Cagri dil={dil} />
     </>
@@ -372,10 +306,7 @@ function Hakkimizda({ dil }) {
           <h2 className="ara">{h.nasilBaslik}</h2>
           {h.nasil.map((p) => <p key={p}>{p}</p>)}
         </div>
-        <figure className="foto">
-          <img src={IMG("uretim-salonu", 1600)} alt="" loading="lazy" width="1600" height="1067" />
-          <figcaption>{dil === "tr" ? "Temsili görsel" : "Illustrative image"}</figcaption>
-        </figure>
+        <Foto g="makine" dil={dil} />
       </section>
       <section className="bolum koyu-bant">
         <div className="bas"><h2>{h.ilkeBaslik}</h2></div>
@@ -383,7 +314,6 @@ function Hakkimizda({ dil }) {
           {h.ilke.map(([b, m]) => <div key={b}><h3>{b}</h3><p>{m}</p></div>)}
         </div>
       </section>
-      <Uretim dil={dil} />
       <section className="bolum">
         <div className="bas"><h2>{h.bilgiBaslik}</h2></div>
         <dl className="tablo">
@@ -449,7 +379,7 @@ function Bulunamadi({ dil }) {
   );
 }
 
-const SAYFA = { ana: Ana, urunler: Urunler, hammadde: Hammaddeler, hakkimizda: Hakkimizda, iletisim: Iletisim, bulunamadi: Bulunamadi };
+const SAYFA = { ana: Ana, urunler: Urunler, uretim: UretimSayfa, hakkimizda: Hakkimizda, iletisim: Iletisim, bulunamadi: Bulunamadi };
 
 export default function Site({ sayfa, dil }) {
   const Govde = SAYFA[sayfa] || Bulunamadi;
